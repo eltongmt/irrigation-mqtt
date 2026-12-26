@@ -65,10 +65,18 @@ try:
 		now = datetime.now()
 
 		if now.hour == 20 and now.minute == 22 and last_triggered_date!= now.date():
-			payload = f"Hello from the Pi,{cap}"
-			info = client.publish(TOPIC, payload, qos=1)
-			info.wait_for_publish()
-			print(f"Published to {TOPIC}: {payload}")
+			payload = f"Hello from the Pi,{cap},{DRY}"
+
+			if DRY:
+				print(f"Did not publish to {TOPIC}: {payload}")
+				with VALVE_RECEIVE_LOG.open("a", encoding="utf-8") as log_file:
+					log_file.write(f"{datetime.now():%Y-%m-%d %H:%M:%S } topic={TOPIC} payload=DRY\n")
+
+			else:
+
+				info = client.publish(TOPIC, payload, qos=1)
+				info.wait_for_publish()
+				print(f"Published to {TOPIC}: {payload}")
 
 			with VALVE_SENDER_LOG.open("a", encoding="utf-8") as log_file:
 				log_file.write(f"{now:%Y-%m-%d %H:%M:%S} topic={TOPIC} payload={payload!r}\n")
