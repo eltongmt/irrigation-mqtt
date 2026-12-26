@@ -68,15 +68,13 @@ try:
 			payload = f"Hello from the Pi,{cap},{DRY}"
 
 			if DRY:
-				print(f"Did not publish to {TOPIC}: {payload}")
-				with VALVE_RECEIVE_LOG.open("a", encoding="utf-8") as log_file:
-					log_file.write(f"{datetime.now():%Y-%m-%d %H:%M:%S } topic={TOPIC} payload=DRY\n")
-
-			else:
-
 				info = client.publish(TOPIC, payload, qos=1)
 				info.wait_for_publish()
 				print(f"Published to {TOPIC}: {payload}")
+			else:
+				print(f"Did not publish to {TOPIC}: {payload}")
+				with VALVE_RECEIVE_LOG.open("a", encoding="utf-8") as log_file:
+					log_file.write(f"{datetime.now():%Y-%m-%d %H:%M:%S } topic={TOPIC} payload=DRY\n")
 
 			with VALVE_SENDER_LOG.open("a", encoding="utf-8") as log_file:
 				log_file.write(f"{now:%Y-%m-%d %H:%M:%S} topic={TOPIC} payload={payload!r}\n")
