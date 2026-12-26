@@ -15,7 +15,7 @@ TOPIC = "irrigation/valve_sender"
 DRY = True
 VALVE_SENDER_LOG = Path(__file__).resolve().with_name("valveSendMsglog.txt")
 VALVE_RECEIVE_LOG = Path(__file__).resolve().with_name("valveResponselog.txt")
-capacitance = None
+cap = None
 
 # paho-mqtt 2.x requires a callback API version; 1.x does not accept it
 try:
@@ -26,7 +26,8 @@ except AttributeError:
 def handle_moisture(client, userdata, msg):
 	topic = msg.topic
 	payload = float( msg.payload.decode("utf-8"))
-	capacitance = payload
+	global cap
+	cap = payload
 
 	if payload >= 1000:
 		global DRY
@@ -63,8 +64,8 @@ try:
 	while True:
 		now = datetime.now()
 
-		if now.hour == 11 and now.minute == 35 and last_triggered_date!= now.date() and  DRY:
-			payload = f"Hello from the Pi, {capacitance}"
+		if now.hour == 20 and now.minute == 22 and last_triggered_date!= now.date():
+			payload = f"Hello from the Pi,{cap}"
 			info = client.publish(TOPIC, payload, qos=1)
 			info.wait_for_publish()
 			print(f"Published to {TOPIC}: {payload}")
