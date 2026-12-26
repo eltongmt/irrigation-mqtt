@@ -64,8 +64,8 @@ try:
 	while True:
 		now = datetime.now()
 
-		if now.hour == 20 and now.minute == 22 and last_triggered_date!= now.date():
-			payload = f"Hello from the Pi,{cap},{DRY}"
+		if now.hour == 18 and now.minute == 0  and last_triggered_date!= now.date():
+			payload = f"Hello from the Pi"
 
 			if DRY:
 				info = client.publish(TOPIC, payload, qos=1)
@@ -77,7 +77,7 @@ try:
 					log_file.write(f"{datetime.now():%Y-%m-%d %H:%M:%S } topic={TOPIC} payload=DRY\n")
 
 			with VALVE_SENDER_LOG.open("a", encoding="utf-8") as log_file:
-				log_file.write(f"{now:%Y-%m-%d %H:%M:%S} topic={TOPIC} payload={payload!r}\n")
+				log_file.write(f"{now:%Y-%m-%d %H:%M:%S} topic={TOPIC} payload={payload!r} DRY='{DRY},{cap}'\n")
 
 			n += 1
 			last_triggered_date = now.date()
