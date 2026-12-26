@@ -25,8 +25,7 @@ except AttributeError:
 
 def handle_moisture(client, userdata, msg):
 	topic = msg.topic
-	payload = msg.payload.decode("utf-8")
-	print(f"Received ' {payload}' on topic {topic}")
+	payload = float( msg.payload.decode("utf-8"))
 
 	if payload >= 1000:
 		global DRY
@@ -34,10 +33,11 @@ def handle_moisture(client, userdata, msg):
 
 def handle_valve_response(client, userdata, msg):
 	topic = msg.topic
+	payload = msg.payload.decode('utf-8')
 	with VALVE_RECEIVE_LOG.open("a", encoding="utf-8") as log_file:
-		log_file.write(f"{datetime.now().isoformat(timespec='seconds')} topic={topic} payload={payload!r}\n")
+		log_file.write(f"{datetime.now():%Y-%m-%d %H:%M:%S } topic={topic} payload={payload!r}\n")
 
-def on_connect(client, userdata):
+def on_connect(client, userdata, flags, reason_code, properties):
 	client.subscribe([('irrigation/moisture',0),('irrigation/valve_response',1)])
 
 def on_message(client, userdata, msg):
@@ -45,7 +45,7 @@ def on_message(client, userdata, msg):
     print(f"Other [{msg.topic}]: {msg.payload.decode('utf-8')}")
 
 # If your broker requires a login, uncomment and fill in:
-# client.username_pw_set("your_username", "your_password")\
+# client.username_pw_set("your_username", "your_password")
 client.on_connect = on_connect
 client.on_message = on_message
 
@@ -62,15 +62,15 @@ try:
 	while True:
 		now = datetime.now()
 
-		if now.hour == 8 and now.minute == 0 and last_triggered_date!= now.data() & DRY:
+		if now.hour == 11 and now.minute == 35 and last_triggered_date!= now.date() and  DRY:
 			print("payload")
-			payload = f"Hello from the Pi #{n} at {now:%H:%M:%S}"
+			payload = f"Hello from the Pi"
 			info = client.publish(TOPIC, payload, qos=1)
 			info.wait_for_publish()
 			print(f"Published to {TOPIC}: {payload}")
 
 			with VALVE_SENDER_LOG.open("a", encoding="utf-8") as log_file:
-				log_file.write(f"{datetime.now().isoformat(timespec='seconds')} topic={TOPIC} payload={payload!r}\n")
+				log_file.write(f"{now:%Y-%m-%d %H:%M:%S} topic={TOPIC} payload={payload!r}\n")
 
 			n += 1
 			last_triggered_date = now.date()
