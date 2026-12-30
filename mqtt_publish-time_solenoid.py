@@ -12,10 +12,13 @@ import paho.mqtt.client as mqtt
 BROKER = "localhost"       # broker is on this same Pi
 PORT = 1883
 TOPIC = "irrigation/valve_sender"
-DRY = True
 VALVE_SENDER_LOG = Path(__file__).resolve().with_name("valveSendMsglog.txt")
 VALVE_RECEIVE_LOG = Path(__file__).resolve().with_name("valveResponselog.txt")
+
+dry = True
 cap = None
+moisture_count = 0
+moisture_avg = 0.0
 
 # paho-mqtt 2.x requires a callback API version; 1.x does not accept it
 try:
@@ -26,12 +29,12 @@ except AttributeError:
 def handle_moisture(client, userdata, msg):
 	topic = msg.topic
 	payload = float( msg.payload.decode("utf-8"))
-	global cap
-	cap = payload
+	
+	global moisture_avg
+	global moisture_count
 
-	if payload >= 1000:
-		global DRY
-		DRY = False
+	moisture_avg += payload 
+	moisture_count += 1
 
 def handle_valve_response(client, userdata, msg):
 	topic = msg.topic
@@ -63,11 +66,17 @@ last_triggered_date = None
 try:
 	while True:
 		now = datetime.now()
+		#if now.hour == 18 and now.minute == 0  and last_triggered_date!= now.date():
+		if moisture_count == 4:
 
-		if now.hour == 18 and now.minute == 0  and last_triggered_date!= now.date():
+			moisture_count = 0
+			moisture_avg = moisture_avg / 4
+			
+			if moisture_avg > 1000:
+				dry = False
+
 			payload = f"Hello from the Pi"
-
-			if DRY:
+			if dry:
 				info = client.publish(TOPIC, payload, qos=1)
 				info.wait_for_publish()
 				print(f"Published to {TOPIC}: {payload}")
@@ -77,7 +86,7 @@ try:
 					log_file.write(f"{datetime.now():%Y-%m-%d %H:%M:%S } topic={TOPIC} payload=DRY\n")
 
 			with VALVE_SENDER_LOG.open("a", encoding="utf-8") as log_file:
-				log_file.write(f"{now:%Y-%m-%d %H:%M:%S} topic={TOPIC} payload={payload!r} DRY='{DRY},{cap}'\n")
+				log_file.write(f"{now:%Y-%m-%d %H:%M:%S} topic={TOPIC} payload={payload!r} DRY='{dry},{cap}'\n")
 
 			n += 1
 			last_triggered_date = now.date()
